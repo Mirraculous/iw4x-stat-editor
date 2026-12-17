@@ -1,0 +1,3 @@
+# Normalize line endings to LF in the repository; checkout stays as-is on
+# Windows (this is a static site — nothing depends on CRLF).
+* text=auto eol=lf

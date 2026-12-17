@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iw4x.stat editor</title>
+  <link rel="icon" type="image/png" href="web/favicon.png">
+  <link rel="stylesheet" href="web/css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1><span data-i18n="appTitle">iw4x.stat editor</span></h1>
+      <span class="lang" id="langSel" data-i18n-title="langLabel">
+        <button type="button" data-lang="en" class="active">EN</button>
+        <button type="button" data-lang="ru">RU</button>
+      </span>
+    </header>
+    <p class="sub" data-i18n-html="subtitle">
+      Decrypt, edit and re-encrypt the multiplayer profile
+      <code>iw4x.stat</code>. The file is processed entirely in your browser and never
+      uploaded anywhere.
+    </p>
+
+    <!-- Drop zone -->
+    <div class="drop" id="drop">
+      <div class="big" data-i18n-html="dropBig">Drop <code>iw4x.stat</code> file here</div>
+      <div data-i18n="dropHint">or click to choose a file</div>
+      <input type="file" id="file" accept=".stat,application/octet-stream">
+    </div>
+
+    <!-- Loaded content -->
+    <div id="content" class="hidden">
+      <!-- Summary -->
+      <div class="summary" id="summary"></div>
+
+      <!-- Tabs -->
+      <div class="tabs" id="tabs">
+        <button data-tab="main" class="active"><span data-i18n="tabMain">Main</span> <span class="count" id="intCount"></span></button>
+        <button data-tab="additional"><span data-i18n="tabAdditional">Additional Stats</span></button>
+        <button data-tab="dict"><span data-i18n="tabDict">Field dictionary</span></button>
+      </div>
+
+      <div class="tabpanes">
+        <div class="tabpane active" data-pane="main">
+          <details class="rawblock" id="awardsBlock">
+            <summary data-i18n="awardsBlockTitle">Awards — i32[256] @ 8…1031</summary>
+            <div class="toolbar">
+              <input type="text" id="awSearch" placeholder="Search accolade by name or index…" data-i18n-ph="accSearchPh">
+              <label class="accallab"><input type="checkbox" id="awHide"> <span data-i18n="accHideZeros">hide zero values</span></label>
+              <span class="count" id="awShown"></span>
+            </div>
+            <div class="grid" id="awGrid"></div>
+            <p class="note" data-i18n-html="awardsBlockNote">How many times each accolade was
+              earned — a lifetime counter per «accolades» enum entry. Stored as
+              <span class="mono">int32</span> even though the array lies in the byte-stats area.
+              All accolades are shown; the checkbox hides the zero ones; the search narrows by
+              name, index or value.</p>
+          </details>
+
+          <details class="rawblock" id="intBlock">
+            <summary data-i18n="intBlockTitle">Main stats — int32[31] @ 2056…2179</summary>
+            <div class="grid" id="intGrid"></div>
+            <p class="note" data-i18n-html="intBlockNote">Only int stats with known names from
+              <span class="mono">mp/playerdata.def</span> (v161) are shown; viewing is always
+              as <span class="mono">int32</span>. Unsigned words are hidden — they are not named
+              fields of the root list. Relations: <span class="mono">kdRatio</span> =
+              kills/deaths × 1000, <span class="mono">winLossRatio</span> = wins/losses × 1000,
+              <span class="mono">accuracy</span> = hits/totalShots × 10000.</p>
+          </details>
+
+          <div id="structsPane"></div>
+        </div>
+
+        <div class="tabpane" data-pane="additional">
+          <p class="note" data-i18n-html="additionalNote">Technical and less-documented
+            statistics — this tab is read-only (viewing only): round summary, last-match
+            «new» flags, personal-best records (bests), unused skills. camoNew /
+            attachmentNew have unknown semantics.</p>
+
+          <details class="rawblock" id="bestsBlock">
+            <summary data-i18n="bestsBlockTitle">Bests — i32[256] @ 1032…2055</summary>
+            <div class="toolbar">
+              <input type="text" id="bsSearch" placeholder="Search accolade by name or index…" data-i18n-ph="accSearchPh">
+              <label class="accallab"><input type="checkbox" id="bsHide"> <span data-i18n="accHideZeros">hide zero values</span></label>
+              <span class="count" id="bsShown"></span>
+            </div>
+            <div class="grid" id="bsGrid"></div>
+            <p class="note" data-i18n-html="bestsBlockNote">Best single-match value per accolade:
+              durations in milliseconds, ratios ×100 (<span class="mono">25000</span> = 250.00),
+              counts as-is; negative values are allowed (e.g.
+              <span class="mono">leastavgalt</span>). Cells 242…255 (int stats 2000…2013) are
+              unused.</p>
+          </details>
+
+          <div id="roundPane"></div>
+          <div id="additionalPane"></div>
+        </div>
+
+        <div class="tabpane" data-pane="dict">
+          <div id="dictPane"></div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn primary" id="saveBtn" data-i18n="saveBtn">Download IW4x.stat</button>
+        <button class="btn" id="resetBtn" data-i18n="resetBtn">Reset to original</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+
+    <footer class="foot" data-i18n-html="footer">
+      Format: 8208 bytes = 16-byte header (digest) + 8192-byte payload.
+      Cipher — a two-layer XXTEA variant; payload integrity — CRC32, file integrity —
+      a custom MD5-like hash. Details in <code>docs/format.md</code>.
+    </footer>
+  </div>
+
+  <script src="web/js/iw4x-hash.js"></script>
+  <script src="web/js/iw4x-stat.js"></script>
+  <script src="web/js/defmeta-data.js"></script>
+  <script src="web/js/defmeta.js"></script>
+  <script src="web/js/chtargets.js"></script>
+  <script src="web/js/chgroups.js"></script>
+  <script src="web/js/i18n.js"></script>
+  <script src="web/js/app.js"></script>
+</body>
+</html>
